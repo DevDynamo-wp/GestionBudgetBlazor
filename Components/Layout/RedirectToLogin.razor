@@ -1,0 +1,11 @@
+@inject NavigationManager Navigation
+
+@code {
+    // Visiteur non connecté sur une page protégée : on l'envoie vers la connexion,
+    // avec rechargement complet pour obtenir un jeton antiforgery valide.
+    protected override void OnInitialized()
+    {
+        var retour = Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+        Navigation.NavigateTo($"connexion?retour={retour}", forceLoad: true);
+    }
+}

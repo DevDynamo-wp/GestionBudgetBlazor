@@ -1,0 +1,92 @@
+@page "/inscription"
+@inject ServiceAuthentification Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Inscription</PageTitle>
+
+<RadzenCard Style="max-width: 460px; margin: 2rem auto;">
+    <RadzenText TextStyle="TextStyle.H5">Créer un compte</RadzenText>
+
+    @if (messageErreur is not null)
+    {
+        <div class="alert alert-danger" role="alert">@messageErreur</div>
+    }
+
+    <EditForm Model="modele" OnValidSubmit="Inscrire">
+        <DataAnnotationsValidator />
+
+        <div class="mb-3">
+            <label for="identifiant" class="form-label">Identifiant</label>
+            <InputText id="identifiant" class="form-control" autocomplete="username"
+                       @bind-Value="modele.Identifiant" />
+            <ValidationMessage For="() => modele.Identifiant" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label for="email" class="form-label">Adresse e-mail</label>
+            <InputText id="email" type="email" class="form-control" autocomplete="email"
+                       @bind-Value="modele.Email" />
+            <ValidationMessage For="() => modele.Email" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label for="motDePasse" class="form-label">Mot de passe</label>
+            <InputText id="motDePasse" type="password" class="form-control" autocomplete="new-password"
+                       @bind-Value="modele.MotDePasse" />
+            <ValidationMessage For="() => modele.MotDePasse" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label for="confirmation" class="form-label">Confirmer le mot de passe</label>
+            <InputText id="confirmation" type="password" class="form-control" autocomplete="new-password"
+                       @bind-Value="modele.ConfirmationMotDePasse" />
+            <ValidationMessage For="() => modele.ConfirmationMotDePasse" class="text-danger" />
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100" disabled="@enCours">Créer mon compte</button>
+    </EditForm>
+
+    <p class="mt-3 mb-0">Déjà inscrit ? <a href="connexion">Se connecter</a></p>
+</RadzenCard>
+
+@code {
+    private readonly InscriptionModele modele = new();
+    private string? messageErreur;
+    private bool enCours;
+
+    private async Task Inscrire()
+    {
+        enCours = true;
+        messageErreur = null;
+
+        try
+        {
+            var resultat = await Auth.InscrireAsync(modele);
+
+            switch (resultat)
+            {
+                case ResultatInscription.Succes:
+                    // Rechargement complet : la page de connexion obtient ainsi un jeton antiforgery valide.
+                    Navigation.NavigateTo("connexion?inscrit=1", forceLoad: true);
+                    return;
+
+                case ResultatInscription.DejaUtilise:
+                    // Message volontairement vague : on ne dit pas lequel des deux est déjà pris.
+                    messageErreur = "Cet identifiant ou cette adresse e-mail est déjà utilisé.";
+                    break;
+
+                default:
+                    messageErreur = "Les informations saisies sont invalides.";
+                    break;
+            }
+        }
+        catch (StockageUtilisateursException)
+        {
+            messageErreur = "Impossible d'enregistrer le compte pour le moment. Réessayez plus tard.";
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+}

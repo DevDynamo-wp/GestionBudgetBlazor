@@ -1,0 +1,58 @@
+@page "/admin"
+@attribute [Authorize(Roles = RolesUtilisateur.Admin)]
+@inject ServiceAuthentification Auth
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Administration</PageTitle>
+
+<RadzenText TextStyle="TextStyle.H4" Style="margin-bottom: 1rem;">Back-office administrateur</RadzenText>
+
+@if (erreur is not null)
+{
+    <div class="alert alert-danger" role="alert">@erreur</div>
+}
+else if (utilisateurs is null)
+{
+    <p>Chargement…</p>
+}
+else
+{
+    <RadzenCard>
+        <RadzenText TextStyle="TextStyle.H6">Utilisateurs inscrits (@utilisateurs.Count)</RadzenText>
+
+        <RadzenDataGrid TItem="UtilisateurResume" Data="@utilisateurs"
+                        AllowSorting="true" AllowPaging="true" PageSize="10"
+                        EmptyText="Aucun utilisateur inscrit pour le moment.">
+            <Columns>
+                <RadzenDataGridColumn TItem="UtilisateurResume" Property="Identifiant" Title="Identifiant" />
+                <RadzenDataGridColumn TItem="UtilisateurResume" Property="Email" Title="Adresse e-mail" />
+                <RadzenDataGridColumn TItem="UtilisateurResume" Property="Role" Title="Rôle" />
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+}
+
+@code {
+    private IReadOnlyList<UtilisateurResume>? utilisateurs;
+    private string? erreur;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Contrôle supplémentaire côté serveur : rien n'est chargé sans le rôle Admin.
+        var etat = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (!etat.User.IsInRole(RolesUtilisateur.Admin))
+        {
+            erreur = "Accès réservé aux administrateurs.";
+            return;
+        }
+
+        try
+        {
+            utilisateurs = await Auth.ListerResumesAsync();
+        }
+        catch (StockageUtilisateursException)
+        {
+            erreur = "Impossible de lire la liste des utilisateurs. Vérifiez le fichier App_Data/mock-users.json.";
+        }
+    }
+}

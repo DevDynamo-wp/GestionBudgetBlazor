@@ -1,0 +1,57 @@
+@page "/connexion"
+
+<PageTitle>Connexion</PageTitle>
+
+<RadzenCard Style="max-width: 420px; margin: 2rem auto;">
+    <RadzenText TextStyle="TextStyle.H5">Connexion</RadzenText>
+
+    @if (Inscrit == "1")
+    {
+        <div class="alert alert-success" role="status">Compte créé. Vous pouvez maintenant vous connecter.</div>
+    }
+
+    @if (MessageErreur is not null)
+    {
+        <div class="alert alert-danger" role="alert">@MessageErreur</div>
+    }
+
+    @* Formulaire HTML classique : le cookie ne peut être posé que par une vraie requête HTTP. *@
+    <form method="post" action="/auth/connexion">
+        <AntiforgeryToken />
+        <input type="hidden" name="retour" value="@Retour" />
+
+        <div class="mb-3">
+            <label for="identifiant" class="form-label">Identifiant</label>
+            <input id="identifiant" name="identifiant" class="form-control"
+                   autocomplete="username" maxlength="30" required />
+        </div>
+
+        <div class="mb-3">
+            <label for="motDePasse" class="form-label">Mot de passe</label>
+            <input id="motDePasse" name="motDePasse" type="password" class="form-control"
+                   autocomplete="current-password" maxlength="128" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+    </form>
+
+    <p class="mt-3 mb-0">Pas encore de compte ? <a href="inscription">Créer un compte</a></p>
+</RadzenCard>
+
+@code {
+    [Parameter, SupplyParameterFromQuery(Name = "erreur")]
+    public string? Erreur { get; set; }
+
+    [Parameter, SupplyParameterFromQuery(Name = "retour")]
+    public string? Retour { get; set; }
+
+    [Parameter, SupplyParameterFromQuery(Name = "inscrit")]
+    public string? Inscrit { get; set; }
+
+    private string? MessageErreur => Erreur switch
+    {
+        "invalide" => "Identifiant ou mot de passe incorrect.",
+        "stockage" => "Service momentanément indisponible. Réessayez plus tard.",
+        _ => null
+    };
+}

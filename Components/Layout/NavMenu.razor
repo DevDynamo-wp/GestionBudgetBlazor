@@ -14,13 +14,43 @@
             </NavLink>
         </div>
 
-
-
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="weather">
                 <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
             </NavLink>
         </div>
+
+        <AuthorizeView>
+            <Authorized>
+                <AuthorizeView Roles="@RolesUtilisateur.Admin" Context="admin">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="admin">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Administration
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+
+                <div class="nav-item px-3">
+                    <form method="post" action="/auth/deconnexion">
+                        <AntiforgeryToken />
+                        <button type="submit" class="nav-link">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Déconnexion (@context.User.Identity?.Name)
+                        </button>
+                    </form>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="connexion">
+                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Connexion
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="inscription">
+                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Inscription
+                    </NavLink>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
     </nav>
 </div>
-
