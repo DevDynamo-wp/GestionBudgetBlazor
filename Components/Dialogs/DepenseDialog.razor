@@ -1,0 +1,59 @@
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="Depense" Data="@depense" Submit="@OnSubmit">
+    <RadzenStack Gap="1rem">
+
+        <RadzenStack Gap="0.25rem">
+            <RadzenLabel Text="Nom de la dépense" Component="Nom" />
+            <RadzenTextBox Name="Nom" @bind-Value="depense.Nom" Style="width: 100%;" />
+            <RadzenRequiredValidator Component="Nom" Text="Le nom est obligatoire." />
+        </RadzenStack>
+
+        <RadzenStack Gap="0.25rem">
+            <RadzenLabel Text="Montant (FCFA)" Component="Montant" />
+            <RadzenNumeric Name="Montant" TValue="decimal" @bind-Value="depense.Montant"
+                           Min="0" Style="width: 100%;" />
+            <RadzenNumericRangeValidator Component="Montant" Min="1"
+                                         Text="Le montant doit être supérieur à zéro." />
+        </RadzenStack>
+
+        <RadzenStack Gap="0.25rem">
+            <RadzenLabel Text="Catégorie" Component="Categorie" />
+            <RadzenDropDown Name="Categorie" Data="@categories" @bind-Value="depense.Categorie"
+                            Placeholder="Choisir une catégorie" Style="width: 100%;" />
+            <RadzenRequiredValidator Component="Categorie" Text="La catégorie est obligatoire." />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
+            <RadzenButton ButtonType="ButtonType.Button" Text="Annuler"
+                          ButtonStyle="ButtonStyle.Light" Click="@Annuler" />
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer"
+                          ButtonStyle="ButtonStyle.Primary" />
+        </RadzenStack>
+
+    </RadzenStack>
+</RadzenTemplateForm>
+
+@code {
+    // Dépense en cours de saisie.
+    private Depense depense = new();
+
+    // Catégories proposées dans la liste déroulante.
+    private readonly List<string> categories = new()
+    {
+        "Logement", "Alimentation", "Vestimentaire", "Déplacement", "Santé",
+        "Loisirs", "Abonnement", "Éducation", "Autre"
+    };
+
+    // Formulaire valide : on ferme la fenêtre en renvoyant la dépense.
+    private void OnSubmit(Depense saisie)
+    {
+        DialogService.Close(saisie);
+    }
+
+    // Annulation : on ferme la fenêtre sans rien renvoyer.
+    private void Annuler()
+    {
+        DialogService.Close(null);
+    }
+}

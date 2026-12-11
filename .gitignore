@@ -1,0 +1,46 @@
+# Build outputs
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.md
+
+# Test results
+[Tt]est[Rr]esults/
+*.trx
+*.coverage
+*.coveragexml
+
+# Rider
+.idea/
+
+# VS Code workspace state
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+
+# NuGet
+*.nupkg
+*.snupkg
+NuGet.Config.user
+
+# Local mock authentication data
+/App_Data/mock-users.json
+
+# Temporary files
+*.tmp
+*.temp
+*.log

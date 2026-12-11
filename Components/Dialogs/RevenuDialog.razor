@@ -1,0 +1,41 @@
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="RevenuDialog" Data="@this" Submit="@OnSubmit">
+    <RadzenStack Gap="1rem">
+
+        <RadzenStack Gap="0.25rem">
+            <RadzenLabel Text="Nouveau revenu mensuel (FCFA)" Component="Revenu" />
+            <RadzenNumeric Name="Revenu" TValue="decimal" @bind-Value="Revenu"
+                           Min="0" Style="width: 100%;" />
+            <RadzenNumericRangeValidator Component="Revenu" Min="1"
+                                         Text="Le revenu doit être supérieur à zéro." />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
+            <RadzenButton ButtonType="ButtonType.Button" Text="Annuler"
+                          ButtonStyle="ButtonStyle.Light" Click="@(() => DialogService.Close(null))" />
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer"
+                          ButtonStyle="ButtonStyle.Primary" />
+        </RadzenStack>
+
+    </RadzenStack>
+</RadzenTemplateForm>
+
+@code {
+    // Revenu actuel, transmis par la page qui ouvre la fenêtre.
+    [Parameter]
+    public decimal RevenuActuel { get; set; }
+
+    // Valeur saisie dans le formulaire.
+    public decimal Revenu { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Revenu = RevenuActuel;
+    }
+
+    private void OnSubmit(RevenuDialog _)
+    {
+        DialogService.Close(Revenu);
+    }
+}

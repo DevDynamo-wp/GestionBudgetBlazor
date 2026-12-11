@@ -1,0 +1,291 @@
+﻿@page "/"
+@using GestionBudgetBlazor.Components.Dialogs
+@inject BudgetService BudgetService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+
+<PageTitle>Dashboard budget</PageTitle>
+
+<!-- En-tête : titre et boutons d'action -->
+<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween"
+             AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" class="rz-mb-4">
+    <RadzenText TextStyle="TextStyle.H4" Style="margin: 0;">Dashboard du mois</RadzenText>
+
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenButton Text="Modifier le revenu" Icon="edit"
+                      ButtonStyle="ButtonStyle.Light" Click="@ModifierRevenu" />
+        <RadzenButton Text="Ajouter une dépense" Icon="add"
+                      ButtonStyle="ButtonStyle.Primary" Click="@AjouterDepense" />
+    </RadzenStack>
+</RadzenStack>
+
+<!-- Cartes de synthèse -->
+<RadzenRow Gap="1rem">
+
+    <RadzenColumn Size="12" SizeMD="4">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.Overline">Budget mensuel</RadzenText>
+            <RadzenText TextStyle="TextStyle.H5" Style="color: var(--rz-primary);">
+                @budget.RevenuMensuel.ToString("N0") FCFA
+            </RadzenText>
+        </RadzenCard>
+    </RadzenColumn>
+
+    <RadzenColumn Size="12" SizeMD="4">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.Overline">Total des dépenses</RadzenText>
+            <RadzenText TextStyle="TextStyle.H5" Style="color: var(--rz-warning);">
+                @budget.TotalDepenses.ToString("N0") FCFA
+            </RadzenText>
+        </RadzenCard>
+    </RadzenColumn>
+
+    <RadzenColumn Size="12" SizeMD="4">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.Overline">Reste du budget</RadzenText>
+            <RadzenText TextStyle="TextStyle.H5" Style="@StyleReste">
+                @budget.ResteBudget.ToString("N0") FCFA
+            </RadzenText>
+        </RadzenCard>
+    </RadzenColumn>
+
+</RadzenRow>
+
+<!-- Barre de progression -->
+<RadzenCard class="rz-mt-4">
+    <RadzenText TextStyle="TextStyle.Subtitle1">
+        Budget consommé : @PourcentageUtilise.ToString("N0") %
+    </RadzenText>
+    <RadzenProgressBar Value="@PourcentageUtilise" Max="100" ShowValue="false"
+                       ProgressBarStyle="@StyleBarre" />
+</RadzenCard>
+
+<!-- Liste des dépenses et graphique -->
+<RadzenRow Gap="1rem" class="rz-mt-4">
+
+    <RadzenColumn Size="12" SizeLG="7">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.H6">Liste des dépenses</RadzenText>
+
+            <RadzenDataGrid @ref="grille" TItem="Depense" Data="@budget.Depenses"
+                            AllowSorting="true" AllowPaging="true" PageSize="8"
+                            EmptyText="Aucune dépense enregistrée.">
+                <Columns>
+                    <RadzenDataGridColumn TItem="Depense" Property="Nom" Title="Nom" />
+                    <RadzenDataGridColumn TItem="Depense" Property="Categorie" Title="Catégorie" />
+                    <RadzenDataGridColumn TItem="Depense" Property="Montant" Title="Montant"
+                                          TextAlign="TextAlign.Right">
+                        <Template Context="d">
+                            @d.Montant.ToString("N0") FCFA
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="Depense" Property="Date" Title="Date"
+                                          FormatString="{0:dd/MM/yyyy}" />
+                    <RadzenDataGridColumn TItem="Depense" Title="Modifier" Sortable="false"
+                                          TextAlign="TextAlign.Center" Width="80px">
+                        <Template Context="d">
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Danger"
+                                          Variant="Variant.Text" Size="ButtonSize.Small"
+                                          Click="@(() => ModifierligneDepense(d))" />
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="Depense" Title="Supprimer" Sortable="false"
+                                          TextAlign="TextAlign.Center" Width="80px">
+                        <Template Context="d">
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger"
+                                          Variant="Variant.Text" Size="ButtonSize.Small"
+                                          Click="@(() => SupprimerDepense(d))" />
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </RadzenCard>
+    </RadzenColumn>
+
+    <RadzenColumn Size="12" SizeLG="5">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.H6">Répartition par catégorie</RadzenText>
+
+            @if (parCategorie.Count == 0)
+            {
+                <RadzenText TextStyle="TextStyle.Body2">Aucune donnée à afficher.</RadzenText>
+            }
+            else
+            {
+                <RadzenChart Style="height: 320px;">
+                    <RadzenPieSeries Data="@parCategorie" Title="Dépenses"
+                                     CategoryProperty="Categorie" ValueProperty="Total" />
+                </RadzenChart>
+            }
+        </RadzenCard>
+    </RadzenColumn>
+
+</RadzenRow>
+
+@code {
+    // Référence au tableau, pour pouvoir le rafraîchir.
+    private RadzenDataGrid<Depense>? grille;
+
+    // Budget récupéré depuis le service.
+    private BudgetMensuel budget = new();
+
+    // Données du graphique : total dépensé par catégorie.
+    private List<DepenseParCategorie> parCategorie = new();
+
+    // Petite classe pour le graphique.
+    private class DepenseParCategorie
+    {
+        public string Categorie { get; set; } = string.Empty;
+        public double Total { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        budget = BudgetService.ObtenirBudget();
+        RecalculerGraphique();
+    }
+
+    // Regroupe les dépenses par catégorie pour le graphique.
+    private void RecalculerGraphique()
+    {
+        parCategorie = budget.Depenses
+            .GroupBy(d => d.Categorie)
+            .Select(g => new DepenseParCategorie
+            {
+                Categorie = g.Key,
+                Total = (double)g.Sum(d => d.Montant)
+            })
+            .ToList();
+    }
+
+    // Pourcentage du budget déjà dépensé (plafonné à 100).
+    private double PourcentageUtilise
+    {
+        get
+        {
+            if (budget.RevenuMensuel <= 0)
+            {
+                return 0;
+            }
+
+            double pourcentage = (double)(budget.TotalDepenses / budget.RevenuMensuel * 100);
+            return Math.Min(pourcentage, 100);
+        }
+    }
+
+    private string StyleReste =>
+        budget.ResteBudget >= 0
+            ? "color: var(--rz-success);"
+            : "color: var(--rz-danger);";
+
+    private ProgressBarStyle StyleBarre =>
+        PourcentageUtilise >= 90 ? ProgressBarStyle.Danger : ProgressBarStyle.Primary;
+
+    // Ouvre la fenêtre d'ajout et enregistre la dépense saisie.
+    private async Task AjouterDepense()
+    {
+        var resultat = await DialogService.OpenAsync<DepenseDialog>(
+            "Ajouter une dépense",
+            options: new DialogOptions { Width = "450px" });
+
+        if (resultat is Depense nouvelle)
+        {
+            BudgetService.AjouterDepense(nouvelle);
+            RecalculerGraphique();
+
+            if (grille != null)
+            {
+                await grille.Reload();
+            }
+
+            Notifier(NotificationSeverity.Success, "Dépense ajoutée", nouvelle.Nom);
+        }
+    }
+
+    // Ouvre la fenêtre de modification du revenu.
+    private async Task ModifierRevenu()
+    {
+        var parametres = new Dictionary<string, object>
+        {
+            { "RevenuActuel", budget.RevenuMensuel }
+        };
+
+        var resultat = await DialogService.OpenAsync<RevenuDialog>(
+            "Modifier le revenu mensuel",
+            parametres,
+            new DialogOptions { Width = "400px" });
+
+        if (resultat is decimal nouveauRevenu)
+        {
+            BudgetService.ModifierRevenu(nouveauRevenu);
+            Notifier(NotificationSeverity.Success, "Revenu modifié",
+                     $"{nouveauRevenu:N0} FCFA");
+        }
+    }
+
+    // Ouvre la fenêtre de modification de la dépense.
+    private async Task ModifierligneDepense(Depense depense)
+    {
+        var parametres = new Dictionary<string, object>
+        {
+            { "NomActuel", depense.Nom },
+            { "CategorieActuelle", depense.Categorie },
+            { "MontantActuel", depense.Montant }
+        };
+
+        var resultat = await DialogService.OpenAsync<ModifierDepenseDialog>(
+            "Modifier la dépense",
+            parametres,
+            new DialogOptions { Width = "400px" });
+
+        // Le dialog retourne un objet { Nom, Categorie, Montant }
+        if (resultat is not null)
+        {
+            // Mise à jour de la dépense
+            depense.Nom = resultat.Nom;
+            depense.Categorie = resultat.Categorie;
+            depense.Montant = resultat.Montant;
+
+            // Appel au service si nécessaire
+            BudgetService.ModifierDepense(depense);
+
+            Notifier(NotificationSeverity.Success,
+                    "Dépense modifiée",
+                    $"La dépense « {depense.Nom} » a été mise à jour.");
+        }
+    }
+
+    // Demande confirmation puis supprime la dépense.
+    private async Task SupprimerDepense(Depense depense)
+    {
+        bool? confirme = await DialogService.Confirm(
+            $"Supprimer la dépense « {depense.Nom} » ?",
+            "Confirmation",
+            new ConfirmOptions { OkButtonText = "Supprimer", CancelButtonText = "Annuler" });
+
+        if (confirme == true)
+        {
+            BudgetService.SupprimerDepense(depense.Id);
+            RecalculerGraphique();
+
+            if (grille != null)
+            {
+                await grille.Reload();
+            }
+
+            Notifier(NotificationSeverity.Info, "Dépense supprimée", depense.Nom);
+        }
+    }
+
+    // Affiche une notification en haut de l'écran.
+    private void Notifier(NotificationSeverity gravite, string titre, string detail)
+    {
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = gravite,
+            Summary = titre,
+            Detail = detail,
+            Duration = 3000
+        });
+    }
+}

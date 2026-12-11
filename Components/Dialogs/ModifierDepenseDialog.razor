@@ -1,0 +1,80 @@
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="ModifierDepenseDialog" Data="@this" Submit="@OnSubmit">
+    <RadzenStack Gap="1rem">
+
+        <!-- Nom -->
+        <RadzenStack Gap="0.25rem">
+            <RadzenLabel Text="Nom" Component="Nom" />
+            <RadzenTextBox Name="Nom" @bind-Value="Nom" Style="width: 100%;" />
+            <RadzenRequiredValidator Component="Nom" Text="Le nom est obligatoire." />
+        </RadzenStack>
+
+        <!-- Catégorie -->
+        <RadzenStack Gap="0.25rem">
+            <RadzenLabel Text="Catégorie" Component="Categorie" />
+            <RadzenDropDown Name="Categorie"
+                            Data="@Categories"
+                            TextProperty="Text"
+                            ValueProperty="Value"
+                            @bind-Value="Categorie"
+                            Style="width: 100%;" />
+            <RadzenRequiredValidator Component="Categorie" Text="La catégorie est obligatoire." />
+        </RadzenStack>
+
+        <!-- Montant -->
+        <RadzenStack Gap="0.25rem">
+            <RadzenLabel Text="Montant" Component="Montant" />
+            <RadzenNumeric Name="Montant" TValue="decimal"
+                           @bind-Value="Montant"
+                           Min="0" Style="width: 100%;" />
+            <RadzenNumericRangeValidator Component="Montant" Min="1"
+                                         Text="Le montant doit être supérieur à zéro." />
+        </RadzenStack>
+
+        <!-- Boutons -->
+        <RadzenStack Orientation="Orientation.Horizontal"
+                     JustifyContent="JustifyContent.End"
+                     Gap="0.5rem">
+            <RadzenButton ButtonType="ButtonType.Button" Text="Annuler"
+                          ButtonStyle="ButtonStyle.Light"
+                          Click="@(() => DialogService.Close(null))" />
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer"
+                          ButtonStyle="ButtonStyle.Primary" />
+        </RadzenStack>
+
+    </RadzenStack>
+</RadzenTemplateForm>
+
+@code {
+    // Valeurs initiales envoyées par la page parent
+    [Parameter] public string NomActuel { get; set; }
+    [Parameter] public string CategorieActuelle { get; set; }
+    [Parameter] public decimal MontantActuel { get; set; }
+
+    // Valeurs modifiables dans le formulaire
+    public string Nom { get; set; }
+    public string Categorie { get; set; }
+    public decimal Montant { get; set; }
+
+    // Liste des catégories (exemple)
+    public List<dynamic> Categories = new()
+    {
+        new { Text = "Alimentation", Value = "Alimentation" },
+        new { Text = "Transport", Value = "Transport" },
+        new { Text = "Loisir", Value = "Loisir" },
+        new { Text = "Santé", Value = "Santé" }
+    };
+
+    protected override void OnInitialized()
+    {
+        Nom = NomActuel;
+        Categorie = CategorieActuelle;
+        Montant = MontantActuel;
+    }
+
+    private void OnSubmit(ModifierDepenseDialog _)
+    {
+        DialogService.Close(new { Nom, Categorie, Montant });
+    }
+}
